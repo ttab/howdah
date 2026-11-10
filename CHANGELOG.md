@@ -4,7 +4,7 @@ Everything from v0.1.0 forward is documented here; the releases before it are
 in the git history only. Entries are derived from the release tags, and the
 linked PRs hold the detail.
 
-## [v0.5.2] - Unreleased
+## [v0.5.2] - 2026-11-10
 
 **New (one application on several hosts):** `WithCallbackHosts(hosts...)`
 lets the login run on hosts besides the one in the `oauth2.Config`'s
