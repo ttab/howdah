@@ -4,6 +4,16 @@ Everything from v0.1.0 forward is documented here; the releases before it are
 in the git history only. Entries are derived from the release tags, and the
 linked PRs hold the detail.
 
+## [v0.5.2] - Unreleased
+
+**New (one application on several hosts):** `WithCallbackHosts(hosts...)`
+lets the login run on hosts besides the one in the `oauth2.Config`'s
+`RedirectURL`. A login started on a listed host calls back to that host, so
+the callback finds the state and nonce cookies the browser holds for it.
+Every listed host has to be registered as a redirect URI with the provider.
+An application that doesn't pass the option is unchanged. See [the OIDC
+flow](docs/architecture.md#the-oidc-flow).
+
 ## [v0.5.1] - 2026-09-25
 
 **New (the log out menu item can be turned off):** `WithoutLogoutMenuItem()`

@@ -375,6 +375,7 @@ that never refreshes is one that expires and is swept.
 | `WithMaxSessionAge` | Change the maximum session age from `DefaultMaxSessionAge`. Configures the store howdah builds for itself, so it cannot be combined with `WithTokenStore`. |
 | `WithTokenStore` | Keep sessions in a store of your own rather than in the cookie. See [Where sessions live](#where-sessions-live). |
 | `WithInsecureCookies` | Drop `Secure`. For a plain-http local run, and nothing else. |
+| `WithCallbackHosts` | Serve the login on more hosts than the one in `RedirectURL`. A login on a listed host calls back to that host. Every host must be registered with the provider. |
 | `WithOnLogin` | A callback after a successful login, before the session cookie is set. Provision users here rather than on every request. |
 
 ### Routes registered

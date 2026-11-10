@@ -174,6 +174,29 @@ func WithInsecureCookies() OIDCAuthOption {
 	}
 }
 
+// WithCallbackHosts lets the login run on more than one host. The
+// oauth2.Config's RedirectURL stays the default; a login started on one of
+// these hosts is sent back to the same URL with that host in its place, so
+// that the callback lands on the host whose browser holds the state and nonce
+// cookies. A request on any other host gets the RedirectURL unchanged.
+//
+// The hosts are compared with the request's Host, case-insensitively and
+// port included, and are an allow-list rather than a hint: the Host header is
+// the client's to write, and only a listed one ever reaches the provider as a
+// redirect_uri. Every one of them must also be registered as a redirect URI
+// with the provider.
+func WithCallbackHosts(hosts ...string) OIDCAuthOption {
+	return func(a *OIDCAuth) {
+		if a.callbackHosts == nil {
+			a.callbackHosts = make(map[string]bool, len(hosts))
+		}
+
+		for _, h := range hosts {
+			a.callbackHosts[strings.ToLower(h)] = true
+		}
+	}
+}
+
 type OIDCAuth struct {
 	provider       *oidc.Provider
 	verifier       *oidc.IDTokenVerifier
@@ -207,6 +230,12 @@ type OIDCAuth struct {
 	// is a startup error rather than a failure on the first login.
 	sessionDomain string
 	redirDomain   string
+
+	// callbackHosts are the hosts a login may call back to besides the
+	// one in conf.RedirectURL, and callbackURL is that RedirectURL parsed.
+	// See WithCallbackHosts.
+	callbackHosts map[string]bool
+	callbackURL   *url.URL
 }
 
 // NewOIDCAuth builds the auth component. The keyring seals the session
@@ -248,6 +277,16 @@ func NewOIDCAuth(
 
 	var err error
 
+	if len(a.callbackHosts) > 0 {
+		a.callbackURL, err = url.Parse(a.conf.RedirectURL)
+		if err != nil || a.callbackURL.Host == "" {
+			return nil, fmt.Errorf(
+				"WithCallbackHosts needs an absolute RedirectURL"+
+					" to put the hosts into, got %q",
+				a.conf.RedirectURL)
+		}
+	}
+
 	a.sessionDomain, err = cookieDomain(cookieDomainSession, a.cookieName)
 	if err != nil {
 		return nil, fmt.Errorf("session cookie: %w", err)
@@ -275,6 +314,25 @@ func NewOIDCAuth(
 	}
 
 	return a, nil
+}
+
+// redirectURIOptions carry the redirect_uri for a login on the request's
+// host: RedirectURL with the host swapped in when it is one of the callback
+// hosts. On any other host there is nothing to override, and oauth2 sends
+// RedirectURL — or, when that is empty, no redirect_uri at all — as it did
+// before callback hosts existed. The authorization request and the code
+// exchange both use this, so the two always agree.
+func (a *OIDCAuth) redirectURIOptions(r *http.Request) []oauth2.AuthCodeOption {
+	if !a.callbackHosts[strings.ToLower(r.Host)] {
+		return nil
+	}
+
+	u := *a.callbackURL
+	u.Host = r.Host
+
+	return []oauth2.AuthCodeOption{
+		oauth2.SetAuthURLParam("redirect_uri", u.String()),
+	}
 }
 
 func (a *OIDCAuth) RegisterRoutes(mux *PageMux) {
@@ -1008,7 +1066,9 @@ func (a *OIDCAuth) authRedirect(
 
 	http.Redirect(
 		w, r,
-		a.conf.AuthCodeURL(state, oidc.Nonce(nonce)),
+		a.conf.AuthCodeURL(state, append(
+			[]oauth2.AuthCodeOption{oidc.Nonce(nonce)},
+			a.redirectURIOptions(r)...)...),
 		http.StatusFound)
 
 	return nil, ErrSkipRender
@@ -1097,8 +1157,10 @@ func (a *OIDCAuth) authCallback(
 		return a.failLogin(w, r, errors.New("state did not match"))
 	}
 
+	// The redirect_uri has to be the one the authorization request
+	// carried, or the provider refuses the exchange.
 	oauth2Token, err := a.conf.Exchange(
-		ctx, r.URL.Query().Get("code"))
+		ctx, r.URL.Query().Get("code"), a.redirectURIOptions(r)...)
 	if err != nil {
 		return a.failLogin(w, r,
 			fmt.Errorf("exchange the authorization code: %w", err))

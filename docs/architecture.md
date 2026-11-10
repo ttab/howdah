@@ -234,6 +234,16 @@ without one. Clearing before the comparison means a forced navigation to the
 callback costs the visitor the login button again, which is the better half of
 the trade.
 
+**The callback comes back to the host the login started on.** The state and
+nonce cookies are host-only, so a callback that lands on any other host finds
+neither of them. An application served on several hosts lists the extra ones
+with `WithCallbackHosts`. The authorization request then carries
+`RedirectURL` with the request's host swapped in, and the code exchange
+repeats it, because the provider refuses an exchange whose `redirect_uri`
+differs. The list is an allow-list: the `Host` header is the client's to
+write, so an unlisted host gets `RedirectURL` unchanged rather than reaching
+the provider.
+
 `state` and `nonce` are not sealed. They are random values whose only job is
 to be compared against what the provider echoes back, so rewriting either one
 makes the comparison fail; sealing them would buy nothing. `auth_redir` is
