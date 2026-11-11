@@ -141,9 +141,8 @@ type NewSession struct {
 	// It is here because RP-initiated logout at the provider's end-session
 	// endpoint needs it as id_token_hint, and json.Marshal on an
 	// oauth2.Token drops the Extra map it arrives in — so a store that
-	// does not persist it at creation cannot get it back later. Nothing in
-	// howdah talks to the provider on the way out yet; this is what makes
-	// it possible to.
+	// does not persist it at creation cannot get it back later.
+	// WithProviderLogout is what reads it.
 	//
 	// A store is allowed to drop it, and one that does says so: an
 	// id_token is a JWT of the same order of size as the access token, and

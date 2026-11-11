@@ -244,6 +244,18 @@ differs. The list is an allow-list: the `Host` header is the client's to
 write, so an unlisted host gets `RedirectURL` unchanged rather than reaching
 the provider.
 
+**Logging out can end the provider's session too.** By default
+`GET /auth/logout` ends howdah's session and nothing else, so the provider's
+own session survives and the next login passes straight through it. With
+`WithProviderLogout` the handler reads the session's `id_token` before
+deleting it, then sends the browser to the provider's `end_session_endpoint`
+with that token as `id_token_hint`, the `client_id`, and a
+`post_logout_redirect_uri` at the application's root. That root is on the host
+the logout started on when it is one of the callback hosts, by the same
+allow-list as the login. A store that keeps no `id_token`, such as the
+cookie-backed one, still sends the logout; the provider may then ask the user
+to confirm it.
+
 `state` and `nonce` are not sealed. They are random values whose only job is
 to be compared against what the provider echoes back, so rewriting either one
 makes the comparison fail; sealing them would buy nothing. `auth_redir` is
@@ -436,19 +448,13 @@ the runbook that puts the two halves in order.
 
 ## Pending work
 
-- **Nothing talks to the provider on logout.** No RFC 7009 revocation and no
-  RP-initiated logout, so a session howdah ends leaves a live refresh token at
-  the provider. `NewSession` and `StoredToken` carry the raw `id_token` that
-  `id_token_hint` needs — `json.Marshal` drops `oauth2.Token`'s `Extra` map,
-  so a store that does not take it at creation cannot get it back — but the
-  cookie-backed store drops it, having nowhere to put another JWT. `pgstore`
-  keeps it, so this is a piece of work rather than a piece of work plus a
-  migration.
-
-  **Decided: it stays out of scope, as separate work.** What has to be said
-  plainly until it exists is that *revocation* here means howdah's session and
-  nothing more — ending a session strands a refresh token the provider still
-  honours, and an operator who believes otherwise will not go looking for it.
+- **Nothing revokes the refresh token at the provider.** There is no RFC
+  7009 revocation, so a session howdah ends leaves a refresh token the
+  provider still honours. `WithProviderLogout` ends the provider's session,
+  which takes its refresh tokens with it at a provider that ties them to the
+  session, as Keycloak does; without the option, or at a provider that does
+  not, *revocation* here means howdah's session and nothing more, and an
+  operator who believes otherwise will not go looking for it.
 - **`pgx` is in the module graph of every consumer.** `pgstore` is a package
   in the main module rather than a nested one, so an application with no
   database still resolves `github.com/jackc/pgx/v5` and

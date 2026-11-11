@@ -197,6 +197,30 @@ func WithCallbackHosts(hosts ...string) OIDCAuthOption {
 	}
 }
 
+// WithProviderLogout makes logging out end the session at the provider as
+// well, by RP-initiated logout: after howdah has forgotten its own session,
+// GET /auth/logout sends the browser to the provider's end_session_endpoint
+// instead of to the application's root. The provider ends its own session
+// there, so the next login asks for credentials again instead of passing
+// straight through, and then sends the browser back to the application's
+// root on the host the logout started on.
+//
+// The request carries the session's id_token as id_token_hint when the store
+// kept one (tokenstore/pgstore does; the cookie-backed store has nowhere to
+// put it), and the client_id either way. Without the hint a provider may ask
+// the user to confirm the logout.
+//
+// The provider has to advertise an end_session_endpoint, and the
+// oauth2.Config's RedirectURL has to be absolute, since it is what the
+// post_logout_redirect_uri is built from. The root of each host the
+// application is served on, WithCallbackHosts included, must be registered
+// with the provider as a post-logout redirect URI.
+func WithProviderLogout() OIDCAuthOption {
+	return func(a *OIDCAuth) {
+		a.providerLogout = true
+	}
+}
+
 type OIDCAuth struct {
 	provider       *oidc.Provider
 	verifier       *oidc.IDTokenVerifier
@@ -207,6 +231,14 @@ type OIDCAuth struct {
 	basePath       BasePath
 	cookieName     string
 	insecure       bool
+
+	// providerLogout sends a logout on to the provider's
+	// endSessionURL. See WithProviderLogout.
+	providerLogout bool
+	endSessionURL  *url.URL
+	// redirectURL is the parsed oauth2.Config RedirectURL, which the
+	// post-logout redirect is built from.
+	redirectURL *url.URL
 
 	// noLogoutMenuItem drops the log out menu item, for an application
 	// that draws its own log out control. See WithoutLogoutMenuItem.
@@ -287,6 +319,13 @@ func NewOIDCAuth(
 		}
 	}
 
+	if a.providerLogout {
+		err = a.discoverEndSession()
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	a.sessionDomain, err = cookieDomain(cookieDomainSession, a.cookieName)
 	if err != nil {
 		return nil, fmt.Errorf("session cookie: %w", err)
@@ -333,6 +372,90 @@ func (a *OIDCAuth) redirectURIOptions(r *http.Request) []oauth2.AuthCodeOption {
 	return []oauth2.AuthCodeOption{
 		oauth2.SetAuthURLParam("redirect_uri", u.String()),
 	}
+}
+
+// discoverEndSession reads the provider's end_session_endpoint out of its
+// discovery document, for WithProviderLogout.
+func (a *OIDCAuth) discoverEndSession() error {
+	var claims struct {
+		EndSessionEndpoint string `json:"end_session_endpoint"`
+	}
+
+	err := a.provider.Claims(&claims)
+	if err != nil {
+		return fmt.Errorf(
+			"WithProviderLogout: read the provider metadata: %w", err)
+	}
+
+	if claims.EndSessionEndpoint == "" {
+		return errors.New("WithProviderLogout: the provider advertises" +
+			" no end_session_endpoint")
+	}
+
+	a.endSessionURL, err = url.Parse(claims.EndSessionEndpoint)
+	if err != nil {
+		return fmt.Errorf(
+			"WithProviderLogout: parse the end_session_endpoint: %w",
+			err)
+	}
+
+	a.redirectURL, err = url.Parse(a.conf.RedirectURL)
+	if err != nil || a.redirectURL.Host == "" {
+		return fmt.Errorf(
+			"WithProviderLogout needs an absolute RedirectURL to build"+
+				" the post-logout redirect from, got %q",
+			a.conf.RedirectURL)
+	}
+
+	return nil
+}
+
+// providerLogoutURL is where WithProviderLogout sends a logout: the
+// provider's end_session_endpoint, told who is logging out and where to send
+// the browser afterwards.
+func (a *OIDCAuth) providerLogoutURL(r *http.Request, idToken string) string {
+	back := url.URL{
+		Scheme: a.redirectURL.Scheme,
+		Host:   a.redirectURL.Host,
+		Path:   a.basePath.Path("/"),
+	}
+
+	// The same allow-list as the login callback, for the same reason:
+	// only a listed host may reach the provider as a redirect target.
+	if a.callbackHosts[strings.ToLower(r.Host)] {
+		back.Host = r.Host
+	}
+
+	u := *a.endSessionURL
+
+	q := u.Query()
+	q.Set("client_id", a.conf.ClientID)
+	q.Set("post_logout_redirect_uri", back.String())
+
+	if idToken != "" {
+		q.Set("id_token_hint", idToken)
+	}
+
+	u.RawQuery = q.Encode()
+
+	return u.String()
+}
+
+// sessionIDToken is the id_token of the session the request carries, or
+// empty when there is no session, the store would not give it up, or the
+// store does not keep one. A logout goes ahead without it either way.
+func (a *OIDCAuth) sessionIDToken(r *http.Request) string {
+	c, err := r.Cookie(a.cookieName)
+	if err != nil {
+		return ""
+	}
+
+	session, err := a.store.Get(r.Context(), c.Value)
+	if err != nil {
+		return ""
+	}
+
+	return session.IDToken
 }
 
 func (a *OIDCAuth) RegisterRoutes(mux *PageMux) {
@@ -1077,8 +1200,23 @@ func (a *OIDCAuth) authRedirect(
 func (a *OIDCAuth) authLogout(
 	ctx context.Context, w http.ResponseWriter, r *http.Request,
 ) (*Page, error) {
+	// Read before the session is deleted, as there is no getting it back
+	// afterwards.
+	var idToken string
+
+	if a.providerLogout {
+		idToken = a.sessionIDToken(r)
+	}
+
 	a.deleteSession(ctx, r)
 	a.clearTokenCookie(w)
+
+	if a.providerLogout {
+		http.Redirect(w, r, a.providerLogoutURL(r, idToken),
+			http.StatusFound)
+
+		return nil, ErrSkipRender
+	}
 
 	http.Redirect(w, r, a.basePath.Path("/"), http.StatusFound)
 

@@ -4,6 +4,18 @@ Everything from v0.1.0 forward is documented here; the releases before it are
 in the git history only. Entries are derived from the release tags, and the
 linked PRs hold the detail.
 
+## [v0.5.3] - Unreleased
+
+**New (logging out at the provider):** `WithProviderLogout()` makes
+`GET /auth/logout` end the provider's session as well as howdah's. After
+deleting its own session, howdah sends the browser to the provider's
+`end_session_endpoint` with the session's `id_token` as `id_token_hint` (when
+the store keeps one, as `tokenstore/pgstore` does), the `client_id`, and a
+`post_logout_redirect_uri` at the application's root. Register the root of
+every host the application is served on as a post-logout redirect URI with
+the provider before turning it on. An application that doesn't pass the
+option is unchanged. See [the OIDC flow](docs/architecture.md#the-oidc-flow).
+
 ## [v0.5.2] - 2026-11-10
 
 **New (one application on several hosts):** `WithCallbackHosts(hosts...)`

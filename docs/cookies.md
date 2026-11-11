@@ -41,7 +41,7 @@ has is [Where sessions live](../README.md#where-sessions-live); what the two
 cost in bytes is §4.
 
 The raw `id_token` is in neither. A store may keep one — `tokenstore/pgstore`
-does, against the `id_token_hint` that RP-initiated logout will need — but the
+does, for the `id_token_hint` that `WithProviderLogout` sends — but the
 cookie-backed store drops it, because another JWT of the access token's order
 does not fit in what the cookie has left.
 
