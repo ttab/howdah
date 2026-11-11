@@ -4,7 +4,7 @@ Everything from v0.1.0 forward is documented here; the releases before it are
 in the git history only. Entries are derived from the release tags, and the
 linked PRs hold the detail.
 
-## [v0.5.3] - Unreleased
+## [v0.5.3] - 2026-11-11
 
 **New (logging out at the provider):** `WithProviderLogout()` makes
 `GET /auth/logout` end the provider's session as well as howdah's. After
