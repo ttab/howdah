@@ -32,9 +32,7 @@ func HTTPErrorf(code int, message TextLabel, format string, a ...any) error {
 }
 
 func AsHTTPError(err error) *HTTPError {
-	var h *HTTPError
-
-	if errors.As(err, &h) {
+	if h, ok := errors.AsType[*HTTPError](err); ok {
 		return h
 	}
 

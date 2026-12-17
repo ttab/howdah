@@ -364,11 +364,7 @@ func TestRefreshReadsTheWinnersTokenAfterLosingTheLease(t *testing.T) {
 		loserErr error
 	)
 
-	loser.Add(1)
-
-	go func() {
-		defer loser.Done()
-
+	loser.Go(func() {
 		outcome, loserErr = store.Refresh(t.Context(), read,
 			func(context.Context, *oauth2.Token) (*oauth2.Token, error) {
 				// A provider slower than the lease, and one that
@@ -379,7 +375,7 @@ func TestRefreshReadsTheWinnersTokenAfterLosingTheLease(t *testing.T) {
 
 				return nil, errors.New("invalid_grant")
 			})
-	}()
+	})
 
 	// Long enough that the lease has expired, so this caller takes it over
 	// while the first is still exchanging.

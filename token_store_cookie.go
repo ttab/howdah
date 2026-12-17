@@ -225,7 +225,7 @@ func (s *CookieTokenStore) Refresh(
 	res, err, _ := s.refresh.Do(t.Handle, func() (any, error) {
 		tok, err := exchange(ctx, t.Token)
 		if err != nil {
-			return nil, err //nolint: wrapcheck
+			return nil, err
 		}
 
 		// A token that is not there is a failure rather than something

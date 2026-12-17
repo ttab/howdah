@@ -78,17 +78,13 @@ func clearAmbientCookieKeys(t *testing.T, prefix string) {
 			continue
 		}
 
+		// Setenv is what restores the value when the test ends.
+		t.Setenv(name, value)
+
 		err := os.Unsetenv(name)
 		if err != nil {
 			t.Fatalf("unset %s: %v", name, err)
 		}
-
-		t.Cleanup(func() {
-			err := os.Setenv(name, value)
-			if err != nil {
-				t.Errorf("restore %s: %v", name, err)
-			}
-		})
 	}
 }
 
