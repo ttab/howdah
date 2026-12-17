@@ -8,9 +8,9 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/jackc/tern/v2 v2.4.3
 	github.com/nicksnyder/go-i18n/v2 v2.7.0
-	github.com/ttab/eltest v0.6.0
-	github.com/ttab/mage v0.17.1
-	github.com/ttab/newsdoc v1.1.0
+	github.com/ttab/eltest v0.6.1
+	github.com/ttab/mage v0.17.2
+	github.com/ttab/newsdoc v1.1.1
 	github.com/twitchtv/twirp v8.1.3+incompatible
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0

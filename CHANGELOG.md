@@ -4,10 +4,10 @@ Everything from v0.1.0 forward is documented here; the releases before it are
 in the git history only. Entries are derived from the release tags, and the
 linked PRs hold the detail.
 
-## [v0.5.4] - Unreleased
+## [v0.5.4] - 2026-12-17
 
 - Dependency upgrades: go-oidc to v3.22.0, pgx to v5.13.0, go-i18n to v2.7.0
-  and golang.org/x/oauth2 to v0.38.0.
+  and golang.org/x/oauth2 to v0.38.0. (#5)
 
 ## [v0.5.3] - 2026-11-11
 
