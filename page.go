@@ -154,9 +154,10 @@ func (pr *PageRenderer) localeTemplate(
 
 		err := tpl.ExecuteTemplate(&buf, name, data)
 		if err != nil {
-			return "", err
+			return "", fmt.Errorf("render block %q: %w", name, err)
 		}
 
+		//nolint:gosec // html/template has already escaped the output
 		return template.HTML(buf.String()), nil
 	}
 

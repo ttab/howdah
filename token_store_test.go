@@ -114,7 +114,7 @@ func (s *stableHandleStore) Refresh(
 ) (*StoredToken, error) {
 	tok, err := exchange(ctx, t.Token)
 	if err != nil {
-		return nil, err //nolint: wrapcheck
+		return nil, err
 	}
 
 	s.mu.Lock()
@@ -134,14 +134,14 @@ func (s *stableHandleStore) DeleteExpired(
 // newStoreAuth wires an auth component up around a store of the
 // application's own, the way WithTokenStore is meant to be used.
 func newStoreAuth(
-	t *testing.T, store TokenStore, opts ...OIDCAuthOption,
+	t *testing.T, store TokenStore,
 ) *OIDCAuth {
 	t.Helper()
 
 	provider := newTestProvider(t, tokenResponse(t, 300))
 
 	return newTestAuthWith(t, provider, newTestAuthKeyring(t),
-		append(opts, WithTokenStore(store))...)
+		WithTokenStore(store))
 }
 
 // TestStoredSessionRefreshWritesNoCookie is the seam. A store whose handle

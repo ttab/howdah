@@ -1,0 +1,97 @@
+version: "2"
+linters:
+  enable:
+    - bodyclose
+    - copyloopvar
+    - dogsled
+    - dupl
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - gochecknoinits
+    - goconst
+    - gocritic
+    - godot
+    - godox
+    - gomoddirectives
+    - gomodguard_v2
+    - goprintffuncname
+    - gosec
+    - importas
+    - lll
+    - makezero
+    - misspell
+    - modernize
+    - nakedret
+    - nestif
+    - nilnil
+    - nlreturn
+    - nolintlint
+    - predeclared
+    - promlinter
+    - revive
+    - staticcheck
+    - testpackage
+    - thelper
+    - unconvert
+    - unparam
+    - usetesting
+    - whitespace
+    - wrapcheck
+    - wsl_v5
+  settings:
+    exhaustive:
+      # A default case is enough to consider a type switch exhaustive; we
+      # don't want to enumerate every reflect.Kind just to satisfy the linter.
+      default-signifies-exhaustive: true
+    goconst:
+      # A literal repeated across table-driven cases and fixtures is
+      # usually clearer inline than behind a name.
+      ignore-tests: true
+    godox:
+      keywords:
+        - FIXME
+        - BUG
+    modernize:
+      disable:
+        # embedlit suggests eliding the type of an embedded field in a
+        # struct literal, which the Go 1.27 compiler rejects with "missing
+        # type in composite literal".
+        - embedlit
+    nestif:
+      min-complexity: 6
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - linters: [gosec]
+        path: _test\.go$
+      # Struct tags (e.g. the OpenID Connect discovery document) can push a
+      # field declaration past the line limit with no way to wrap it.
+      - linters: [lll]
+        source: '`json:'
+      # The tests cover unexported helpers as well as the public surface.
+      - linters: [testpackage]
+        path: _test\.go$
+      # Messages and usage texts are easier to read and grep for on one line.
+      - linters: [lll]
+        source: '"[^"]{60,}"'
+    paths:
+      - third_party$
+      - builtin$
+      - examples$
+formatters:
+  enable:
+    - gci
+    - gofumpt
+    - goimports
+  exclusions:
+    generated: lax
+    paths:
+      - third_party$
+      - builtin$
+      - examples$

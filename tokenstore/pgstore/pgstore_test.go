@@ -57,26 +57,14 @@ func testDB(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
-// testKeyring builds a keyring from the given key numbers, each of them
-// dated a day further into the past than the last, so that the highest
-// number is the key that seals.
-func testKeyring(t *testing.T, numbers ...byte) *howdah.CookieKeyring {
+// testKeyring builds a keyring with a single key.
+func testKeyring(t *testing.T) *howdah.CookieKeyring {
 	t.Helper()
 
-	if len(numbers) == 0 {
-		numbers = []byte{1}
-	}
-
-	keys := make([]howdah.CookieKey, 0, len(numbers))
-
-	for i, n := range numbers {
-		keys = append(keys, howdah.CookieKey{
-			UseAfter: time.Date(2020, 1, 1+i, 0, 0, 0, 0, time.UTC),
-			Secret:   bytes.Repeat([]byte{n}, 32),
-		})
-	}
-
-	keyring, err := howdah.NewCookieKeyring(keys,
+	keyring, err := howdah.NewCookieKeyring([]howdah.CookieKey{{
+		UseAfter: time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC),
+		Secret:   bytes.Repeat([]byte{1}, 32),
+	}},
 		howdah.WithCookieKeyLogger(slog.New(
 			slog.NewTextHandler(io.Discard, nil))))
 	if err != nil {

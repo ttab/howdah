@@ -157,7 +157,7 @@ func (e *expirationTime) UnmarshalJSON(b []byte) error {
 		i = math.MaxInt32
 	}
 
-	*e = expirationTime(i) //nolint: gosec
+	*e = expirationTime(i)
 
 	return nil
 }

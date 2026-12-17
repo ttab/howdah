@@ -87,7 +87,7 @@ const (
 
 	// refreshPollMin and refreshPollMax bound the backoff a caller waiting
 	// for somebody else's refresh polls on.
-	refreshPollMin = 25 * time.Millisecond
+	refreshPollMin = 25 * time.Millisecond //nolint:revive // Min is for minimum, not minutes
 	refreshPollMax = 500 * time.Millisecond
 )
 

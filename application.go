@@ -180,7 +180,7 @@ func (a *Application) setLanguage(
 	// Path is tidiness rather than a fix: this endpoint is only reached at
 	// the application root, so RFC 6265's default path already resolves to
 	// the mount point.
-	c := http.Cookie{
+	c := http.Cookie{ //nolint:gosec // setCookie sets HttpOnly, SameSite and Secure
 		Name:    "lang",
 		Value:   lang,
 		Expires: time.Now().AddDate(1, 0, 0),
@@ -197,6 +197,7 @@ func (a *Application) setLanguage(
 
 	setCookie(w, &c, a.insecureCookies)
 
+	//nolint:gosec // resolveRedirect only returns paths within the application
 	http.Redirect(w, r,
 		resolveRedirect(a.basePath, query.Get("redirect")),
 		http.StatusTemporaryRedirect)

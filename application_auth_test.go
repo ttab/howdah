@@ -726,6 +726,7 @@ func TestRefreshKeepsTheRefreshTokenTheProviderOmits(t *testing.T) {
 
 	provider := newTestProvider(t, func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
+
 		posted = append(posted, r.PostFormValue("refresh_token"))
 		mu.Unlock()
 
@@ -1298,7 +1299,7 @@ func TestAuthRedirectCallbackCookiePaths(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	_, err := auth.authRedirect(context.Background(), w, r)
-	if err != ErrSkipRender {
+	if !errors.Is(err, ErrSkipRender) {
 		t.Fatalf("got error %v, want ErrSkipRender", err)
 	}
 
@@ -1335,7 +1336,7 @@ func TestAuthLogoutWithBasePath(t *testing.T) {
 	w := httptest.NewRecorder()
 
 	_, err := auth.authLogout(context.Background(), w, r)
-	if err != ErrSkipRender {
+	if !errors.Is(err, ErrSkipRender) {
 		t.Fatalf("got error %v, want ErrSkipRender", err)
 	}
 
@@ -1376,7 +1377,7 @@ func TestAuthDefaultsUnchangedAtRoot(t *testing.T) {
 	w = httptest.NewRecorder()
 
 	_, err = auth.authRedirect(context.Background(), w, r)
-	if err != ErrSkipRender {
+	if !errors.Is(err, ErrSkipRender) {
 		t.Fatalf("got error %v, want ErrSkipRender", err)
 	}
 
@@ -1550,7 +1551,7 @@ func TestRefreshExchangeHonoursTheCallersDeadline(t *testing.T) {
 // half-populated context would be worse than either outcome: a template
 // reading the token would render a name for a session the request never
 // resolved.
-func assertAnonymous(t *testing.T, ctx context.Context) {
+func assertAnonymous(t *testing.T, ctx context.Context) { //nolint:revive // t comes first in a test helper
 	t.Helper()
 
 	if token, ok := Token(ctx); ok {
@@ -1585,7 +1586,8 @@ func assertAnonymous(t *testing.T, ctx context.Context) {
 // which have to agree. All of it, because it is the set of them RequireAuth
 // and OptionalAuth have to agree on.
 func assertSessionContext(
-	t *testing.T, ctx context.Context, subject string, accessToken string,
+	t *testing.T, ctx context.Context, //nolint:revive // t comes first in a test helper
+	subject string, accessToken string,
 ) {
 	t.Helper()
 

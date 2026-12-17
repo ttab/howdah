@@ -547,6 +547,7 @@ var (
 // struct of your choosing.
 func AccessToken(ctx context.Context) (*oidc.IDToken, bool) {
 	token, ok := ctx.Value(&accessTokenCtxKey).(*oidc.IDToken)
+
 	return token, ok
 }
 
@@ -558,6 +559,7 @@ func AccessToken(ctx context.Context) (*oidc.IDToken, bool) {
 // which is the pre-refresh value if RequireAuth just refreshed.
 func Token(ctx context.Context) (*oauth2.Token, bool) {
 	token, ok := ctx.Value(&tokenCtxKey).(*oauth2.Token)
+
 	return token, ok
 }
 
@@ -581,6 +583,7 @@ func WithBearerToken(ctx context.Context, token string) context.Context {
 // refresh token as well.
 func BearerToken(ctx context.Context) (string, bool) {
 	token, ok := ctx.Value(&bearerTokenCtxKey).(string)
+
 	return token, ok
 }
 
@@ -1456,7 +1459,7 @@ func (a *OIDCAuth) setTokenCookie(
 			size, cookieSizeLimit)
 	}
 
-	setCookie(w, &http.Cookie{
+	setCookie(w, &http.Cookie{ //nolint:gosec // setCookie sets HttpOnly, SameSite and Secure
 		Name:  a.cookieName,
 		Value: session.Handle,
 		// The browser is asked to drop the cookie at the moment the
@@ -1560,7 +1563,7 @@ func (a *OIDCAuth) rejectTokenCookie(
 }
 
 func (a *OIDCAuth) clearTokenCookie(w http.ResponseWriter) {
-	setCookie(w, &http.Cookie{
+	setCookie(w, &http.Cookie{ //nolint:gosec // setCookie sets HttpOnly, SameSite and Secure
 		Name:  a.cookieName,
 		Value: "",
 		// Both, rather than one or the other: Max-Age is what current
@@ -1579,7 +1582,7 @@ func (a *OIDCAuth) clearTokenCookie(w http.ResponseWriter) {
 // cookie name, so a co-hosted application sharing the keyring cannot
 // supply it.
 func (a *OIDCAuth) setAuthRedirCookie(
-	w http.ResponseWriter, r *http.Request, redirect string,
+	w http.ResponseWriter, _ *http.Request, redirect string,
 ) error {
 	value, err := a.keyring.seal(a.redirDomain, []byte(redirect))
 	if err != nil {
@@ -1619,7 +1622,7 @@ func (a *OIDCAuth) readAuthRedirCookie(r *http.Request) (string, bool) {
 func (a *OIDCAuth) setCallbackCookie(
 	w http.ResponseWriter, name, value string,
 ) {
-	setCookie(w, &http.Cookie{
+	setCookie(w, &http.Cookie{ //nolint:gosec // setCookie sets HttpOnly, SameSite and Secure
 		Name:   name,
 		Value:  value,
 		MaxAge: int(time.Hour.Seconds()),
@@ -1633,7 +1636,7 @@ func (a *OIDCAuth) setCallbackCookie(
 // waiting them out. Both expiry attributes are written, for the reason
 // clearTokenCookie gives.
 func (a *OIDCAuth) clearCallbackCookie(w http.ResponseWriter, name string) {
-	setCookie(w, &http.Cookie{
+	setCookie(w, &http.Cookie{ //nolint:gosec // setCookie sets HttpOnly, SameSite and Secure
 		Name:    name,
 		Value:   "",
 		Expires: time.Now().Add(-24 * time.Hour),

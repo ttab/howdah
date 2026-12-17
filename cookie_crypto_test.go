@@ -407,10 +407,11 @@ func TestCookieEnvelopeNotSealed(t *testing.T) {
 	}
 
 	cases := map[string]string{
-		"empty":               "",
-		"not base64":          "not base64 at all!",
-		"legacy plaintext":    base64.RawURLEncoding.EncodeToString(legacy),
-		"too short":           base64.RawURLEncoding.EncodeToString(make([]byte, cookieEnvelopeHeaderLength+cookieTagLength-1)),
+		"empty":            "",
+		"not base64":       "not base64 at all!",
+		"legacy plaintext": base64.RawURLEncoding.EncodeToString(legacy),
+		"too short": base64.RawURLEncoding.EncodeToString(
+			make([]byte, cookieEnvelopeHeaderLength+cookieTagLength-1)),
 		"zero version":        mutate(t, sealed, func(raw []byte) { raw[0] = 0 }),
 		"implausible version": mutate(t, sealed, func(raw []byte) { raw[0] = cookieEnvelopeMaxVersion + 1 }),
 		// A kind that is neither of ours says the value is not one of

@@ -31,7 +31,7 @@ import (
 // Domain is never set, which makes every cookie host-only. That has always
 // been true of howdah; it is now pinned by a test rather than left an
 // accident.
-func setCookie(w http.ResponseWriter, c *http.Cookie, insecure bool) {
+func setCookie(w http.ResponseWriter, c *http.Cookie, insecure bool) { //nolint:gosec // sets the attributes it asks for
 	c.HttpOnly = true
 	c.SameSite = http.SameSiteLaxMode
 	c.Secure = !insecure
